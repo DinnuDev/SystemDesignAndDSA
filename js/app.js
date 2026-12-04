@@ -58,7 +58,7 @@
   const folderCard = f => {
     const ls = inFolder(f.id), d = doneCount(ls), p = pct(ls);
     return `<a class="folder ${p === 100 ? 'full' : ''}" href="#${f.id}" style="--tab:${f.cab.color}">
-      <span class="f-back"><span class="f-tab"><i></i>${f.cab.short}</span></span><span class="f-paper p2"></span><span class="f-paper p1"></span>
+      <span class="f-back"><span class="f-tab"><i></i>${f.cab.short}</span></span><span class="f-paper p2"></span><span class="f-paper p1"><em>${ls.slice(0, 4).map(l => l.title).join('<br>')}</em></span>
       <span class="f-front"><b>${f.name}</b><small>${ls.length} files · ${d} done</small><span class="meter"><i style="width:${p}%"></i></span></span></a>`;
   };
   const crumbs = parts => `<nav class="crumbs" aria-label="Breadcrumb"><a href="#home">Archive</a>${parts.map(([h, t]) => `<span aria-hidden="true">/</span>${h ? `<a href="#${h}">${t}</a>` : `<span>${t}</span>`}`).join('')}</nav>`;
@@ -92,7 +92,7 @@
   function folderView(f) {
     const ls = inFolder(f.id);
     view.innerHTML = crumbs([[f.cab.id, f.cab.short], [null, f.name]]) + `<header class="fh" style="--tab:${f.cab.color}"><h1>${f.name}</h1><p>${f.desc}</p><div class="meter big"><i style="width:${pct(ls)}%"></i></div><small>${doneCount(ls)} of ${ls.length} files complete</small></header>
-      <div class="files">${ls.map(l => `<a class="file ${P.done[l.id] ? 'is-done' : ''}" href="#${l.id}"><h3>${l.title}</h3><p>${l.summary}</p><span class="fm"><span>${I.clock} ${l.mins} min</span><span>${l.level}</span></span>${P.done[l.id] ? '<span class="stamp">Completed</span>' : ''}</a>`).join('')}</div>
+      <div class="openfolder" style="--tab:${f.cab.color}"><div class="of-back"><span class="of-tab"><i></i>${f.name}</span></div><div class="files">${ls.map((l, i) => `<a class="file ${P.done[l.id] ? 'is-done' : ''}" style="--i:${i}" href="#${l.id}"><h3>${l.title}</h3><p>${l.summary}</p><span class="fm"><span>${I.clock} ${l.mins} min</span><span>${l.level}</span></span>${P.done[l.id] ? '<span class="stamp">Completed</span>' : ''}</a>`).join('')}</div><div class="of-lip"></div></div>
       <div class="pn bottom">${(() => { const fi = folders.indexOf(f), nf = folders[fi + 1]; return nf ? `<a class="btn" href="#${nf.id}">Next folder: ${nf.name}</a>` : ''; })()}</div>`;
   }
 
@@ -111,8 +111,8 @@
     const f = fById[l.folder], c = f.cab, i = order.indexOf(l), prev = order[i - 1], next = order[i + 1];
     P.last = l.id; save();
     view.innerHTML = crumbs([[c.id, c.short], [f.id, f.name], [null, l.title]]) + `
-    <article class="doc" style="--tab:${c.color}">
-      <div class="doc-tab"><i></i>${f.name}</div>
+    <div class="openfolder" style="--tab:${c.color}"><div class="of-back"><span class="of-tab"><i></i>${c.short} / ${f.name}</span></div>
+    <article class="doc">
       <header class="doc-h"><h1>${l.title}</h1><p class="lede">${l.summary}</p>
         <div class="meta"><span>${I.clock} ${l.mins} min</span><span>${l.level}</span><span id="st" class="${P.done[l.id] ? 'ok' : ''}">${P.done[l.id] ? 'Completed' : 'Not completed yet'}</span></div></header>
       <section class="lab" aria-label="Interactive lab"><div class="lab-h"><h2>Lab</h2><p>${l.hint}</p></div><div class="lab-body" id="lab"></div></section>
@@ -124,7 +124,7 @@
       <section class="notes"><h2><label for="notes">Your notes</label></h2><textarea id="notes" placeholder="What clicked? What do you want to revisit?">${esc(P.notes[l.id] || '')}</textarea><p class="saved" id="saved" aria-live="polite"></p></section>
       <footer class="doc-f"><button class="btn ${P.done[l.id] ? 'doneb' : 'pri'}" id="done" aria-pressed="${!!P.done[l.id]}">${P.done[l.id] ? I.tick + ' Completed' : 'Mark as complete'}</button>
         <nav class="pn">${prev ? `<a class="btn" href="#${prev.id}"><span class="mute">Previous</span>${prev.title}</a>` : ''}${next ? `<a class="btn" href="#${next.id}"><span class="mute">Next</span>${next.title}</a>` : ''}</nav></footer>
-    </article>`;
+    </article></div>`;
     renderQuiz(l);
     ctx = makeCtx();
     try { Labs[l.lab](q1(view, '#lab'), ctx, l); } catch (e) { q1(view, '#lab').innerHTML = '<p class="log bad">This lab could not start in your browser.</p>'; console.error(e); }

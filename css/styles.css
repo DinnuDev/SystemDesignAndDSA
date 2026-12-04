@@ -625,3 +625,77 @@ button.bit { cursor: pointer }
 .drv { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--mute); translate: -50% -50%; pointer-events: none }
 .drv.near { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 30%, transparent) }
 .rider { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: var(--red); border: 3px solid var(--bg); translate: -50% -50%; pointer-events: none }
+
+/* ───────── paper & folder skin ───────── */
+:root {
+  --paperw: light-dark(#fffdf5, #141a23);
+  --rule: light-dark(#d3e2f0, #233042);
+  --marg: light-dark(rgb(193 18 31/.42), rgb(255 107 116/.32));
+  --ml: 66px; --lh: 28px;
+}
+@keyframes pull { from { transform: translateY(70px); opacity: 0 } }
+@keyframes rise { from { transform: translateY(40px) rotate(var(--r, 0deg)); opacity: 0 } }
+
+/* the open folder that holds a lesson or a folder's files */
+.openfolder { position: relative; margin-top: 46px; padding: 22px clamp(8px, 2.2vw, 24px) 24px }
+.of-back { position: absolute; inset: 0; background: var(--manila2); border-radius: 6px 16px 16px 16px; box-shadow: inset 0 2px 0 rgb(255 255 255/.25), 0 34px 60px -40px rgb(0 0 0/.55) }
+.of-back::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: var(--manila); border-radius: 0 0 16px 16px; box-shadow: 0 -1px 0 rgb(0 0 0/.08) }
+.of-tab { position: absolute; top: -32px; left: 0; height: 34px; max-width: calc(100% - 24px); padding: 0 20px; display: flex; align-items: center; gap: 8px; background: var(--manila2); color: var(--mink); border-radius: 12px 16px 0 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.of-tab i { width: 9px; height: 9px; border-radius: 2px; background: var(--tab); flex: none }
+.openfolder > .doc, .openfolder > .files { position: relative; z-index: 1 }
+
+/* a lesson = a ruled sheet with a margin line and punched holes */
+.doc .doc-tab { display: none }
+.openfolder > .doc { margin-top: 0; border: 0; border-radius: 3px; background-color: var(--paperw);
+  background-image: linear-gradient(90deg, transparent var(--ml), var(--marg) var(--ml), var(--marg) calc(var(--ml) + 2px), transparent calc(var(--ml) + 2px)),
+                    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh));
+  background-position: 0 0, 0 18px;
+  padding: 44px clamp(16px, 4vw, 48px) 40px calc(var(--ml) + clamp(18px, 2.4vw, 30px));
+  box-shadow: 0 1px 2px rgb(0 0 0/.12), 0 16px 30px -18px rgb(0 0 0/.35);
+  animation: pull .6s cubic-bezier(.2, .8, .2, 1) }
+.openfolder > .doc::before { content: ""; position: absolute; left: 20px; top: 0; bottom: 0; width: 20px; pointer-events: none;
+  background: radial-gradient(circle at 10px 10px, var(--manila2) 0 8px, rgb(0 0 0/.12) 8.5px, transparent 10px) 0 90px / 20px 300px repeat-y }
+.openfolder > .doc .prose p, .openfolder > .doc .prose li, .openfolder > .doc .lede { line-height: var(--lh) }
+.openfolder > .doc .prose h3 { margin: var(--lh) 0 calc(var(--lh) / 4) }
+.openfolder > .doc .meta span, .openfolder > .doc .keys li, .openfolder > .doc table.tbl { background-color: var(--paperw) }
+.openfolder > .doc .keys li { border: 1px solid var(--line) }
+.openfolder > .doc .doc-f { border-top-style: dashed }
+
+/* the lab is a card taped onto the sheet */
+.openfolder > .doc .lab { position: relative; box-shadow: 0 14px 26px -18px rgb(0 0 0/.45); border-radius: 6px }
+.openfolder > .doc .lab::before, .openfolder > .doc .lab::after { content: ""; position: absolute; top: -12px; width: 96px; height: 24px; background: light-dark(rgb(255 232 150/.8), rgb(240 200 90/.3)); box-shadow: 0 1px 2px rgb(0 0 0/.08); pointer-events: none }
+.openfolder > .doc .lab::before { left: 26px; transform: rotate(-4deg) }
+.openfolder > .doc .lab::after { right: 26px; transform: rotate(5deg) }
+
+/* notes are handwritten on the lines */
+.openfolder > .doc #notes { font: 600 23px/var(--lh) Caveat, "Segoe Print", cursive; color: light-dark(#1d3f8a, #9cc4ff); padding: 2px 14px; min-height: calc(var(--lh) * 5 + 4px); border: 1px dashed var(--line); border-radius: 4px;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh)) var(--paperw); background-attachment: local; background-position: 0 2px }
+.openfolder > .doc #notes::placeholder { color: var(--mute) }
+
+/* a folder's files = ruled sheets standing in the open folder */
+.openfolder > .files { padding: 8px 0 30px }
+.openfolder .file { --r: 0deg; border: 0; border-radius: 2px 14px 2px 2px; padding: 22px 20px 20px 58px; transform: rotate(var(--r)); animation: rise .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i) * 70ms);
+  background-color: var(--paperw);
+  background-image: linear-gradient(90deg, transparent 40px, var(--marg) 40px, var(--marg) 42px, transparent 42px), repeating-linear-gradient(to bottom, transparent 0, transparent 25px, var(--rule) 25px, var(--rule) 26px);
+  background-position: 0 0, 0 14px; box-shadow: 0 1px 2px rgb(0 0 0/.14), 0 14px 22px -16px rgb(0 0 0/.4) }
+.openfolder .file:nth-child(3n+1) { --r: -.7deg } .openfolder .file:nth-child(3n+2) { --r: .5deg } .openfolder .file:nth-child(3n) { --r: -.2deg }
+.openfolder .file:hover, .openfolder .file:focus-visible { transform: translateY(-8px) rotate(0deg) }
+.openfolder .file::before { background: linear-gradient(225deg, var(--manila2) 50%, color-mix(in srgb, var(--paperw) 86%, #000) 50%) }
+.openfolder .file::after { content: ""; position: absolute; left: 14px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--manila2); box-shadow: 0 44px 0 var(--manila2), inset 0 1px 2px rgb(0 0 0/.2) }
+.openfolder .file h3 { line-height: 1.2 } .openfolder .file p { line-height: 26px }
+
+/* folder cards: the top sheet shows the files inside */
+.f-paper { background-color: var(--paperw); background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 13px, var(--rule) 13px, var(--rule) 14px); background-position: 0 6px }
+.f-paper::before { display: none }
+.f-paper em { position: absolute; inset: 6px 10px auto 14px; font: 600 14px/14px Caveat, cursive; font-style: normal; color: light-dark(#1d3f8a, #9cc4ff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block }
+.f-paper em br + * { display: block }
+
+@media (max-width: 640px) {
+  :root { --ml: 34px }
+  .openfolder > .doc { padding: 34px 14px 30px calc(var(--ml) + 14px) }
+  .openfolder > .doc::before { left: 8px; width: 16px; background-size: 16px 300px; background-image: radial-gradient(circle at 8px 8px, var(--manila2) 0 5.5px, transparent 6.5px) }
+  .openfolder { padding: 16px 6px 20px }
+  .openfolder > .doc .lab::before, .openfolder > .doc .lab::after { width: 64px }
+  .openfolder > .doc .lab, .openfolder > .doc pre, .openfolder > .doc .scroll { margin-left: calc(4px - var(--ml)); margin-right: -8px }
+  #view { padding-left: 10px; padding-right: 10px }
+}
