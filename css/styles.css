@@ -699,3 +699,39 @@ button.bit { cursor: pointer }
   .openfolder > .doc .lab, .openfolder > .doc pre, .openfolder > .doc .scroll { margin-left: calc(4px - var(--ml)); margin-right: -8px }
   #view { padding-left: 10px; padding-right: 10px }
 }
+
+/* ───────── master checklist ───────── */
+.tree li a small.cnt { margin-left: auto; font-size: 11.5px; color: var(--cabmute); padding-left: 6px; flex: none }
+.tree li a.on small.cnt { color: #6a5a38 }
+.band { margin-top: 26px }
+.band h3 { font-size: 18px; color: var(--mute); margin-bottom: 4px }
+.folders.minis { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 30px 18px }
+.folder.mini { height: 168px }
+.folder.mini .f-front { inset: 40px 0 0; padding: 12px 14px }
+.folder.mini .f-front b { font-size: 17px }
+.folder.mini .f-paper { height: 112px }
+
+/* a ruled sheet (used for checklists and roadmap notes) */
+.sheet { position: relative; background-color: var(--paperw); border-radius: 3px; padding: 26px 22px 22px calc(var(--ml) + 18px);
+  background-image: linear-gradient(90deg, transparent var(--ml), var(--marg) var(--ml), var(--marg) calc(var(--ml) + 2px), transparent calc(var(--ml) + 2px)),
+                    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh));
+  background-position: 0 0, 0 12px; box-shadow: 0 1px 2px rgb(0 0 0/.12), 0 16px 30px -20px rgb(0 0 0/.35) }
+.sheet::before { content: ""; position: absolute; left: 18px; top: 0; bottom: 0; width: 20px; pointer-events: none;
+  background: radial-gradient(circle at 10px 10px, var(--bg) 0 7px, rgb(0 0 0/.1) 7.5px, transparent 9px) 0 60px / 20px 220px repeat-y }
+.openfolder .sheet::before { background-image: radial-gradient(circle at 10px 10px, var(--manila2) 0 7px, rgb(0 0 0/.1) 7.5px, transparent 9px) }
+.sheet h2 { font-size: 22px; line-height: var(--lh); margin: 0 0 calc(var(--lh) / 2) }
+.sheet ol, .sheet li { line-height: var(--lh) }
+.sheet ol { margin: 0; padding-left: 1.3em }
+.sheet table.tbl { background: var(--paperw) }
+.sheets2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-bottom: 18px }
+.cl-wrap { position: relative; z-index: 1; display: grid; gap: 22px; padding-bottom: 30px; animation: pull .6s cubic-bezier(.2, .8, .2, 1) }
+.checklist ul { list-style: none; margin: 0; padding: 0; columns: 2 300px; column-gap: 34px }
+.checklist li { break-inside: avoid; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0 8px; min-height: var(--lh); line-height: var(--lh) }
+.checklist label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; flex: 1 1 auto; min-width: 0 }
+.checklist input { flex: none; width: 19px; height: 19px; margin: 4px 0 0; accent-color: var(--ok); cursor: pointer }
+.checklist li.is-done label span { color: var(--mute); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ok) 70%, transparent); text-decoration-thickness: 2px }
+.lk2 { flex: none; align-self: center; font-size: 11.5px; line-height: 1.5; font-weight: 600; text-decoration: none; padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--blue) 45%, transparent); color: var(--blue); background: var(--paperw); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis }
+.lk2:hover { background: var(--hl2) } .lk2.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 55%, transparent) }
+.cl-wrap.f-todo li.is-done, .cl-wrap.f-done li:not(.is-done) { display: none }
+@media (max-width: 640px) { .sheet { padding: 22px 12px 18px calc(var(--ml) + 12px) } .sheet::before { left: 8px; width: 16px; background-size: 16px 220px } }
+.checklist .covered { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: calc(var(--lh) / -4) 0 calc(var(--lh) / 2); font-size: 13px; color: var(--mute); line-height: var(--lh) }

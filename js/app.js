@@ -5,6 +5,14 @@
   const folders = A.cabinets.flatMap(c => c.folders.map(f => ({ ...f, cab: c })));
   const fById = Object.fromEntries(folders.map(f => [f.id, f]));
   const cById = Object.fromEntries(A.cabinets.map(c => [c.id, c]));
+  /* master checklist (third drawer) */
+  const R = window.ROADMAP, rById = Object.fromEntries(R.parts.map(p => [p.id, p]));
+  const linkFor = (text, n) => { for (const [re, id, only, not] of window.ROADMAP_LINKS || []) { if (only && !only.includes(n)) continue; if (not && not.includes(n)) continue; if (re.test(text) && byId[id]) return id; } return null; };
+  R.parts.forEach(p => p.sections.forEach(s => { s.items = s.items.map(t => typeof t === 'string' ? { t, l: linkFor(t, p.n) } : t); }));
+  const rItems = p => p.sections.flatMap(s => s.items);
+  const rDone = p => rItems(p).filter(it => P.check[p.id]?.[it.t]).length;
+  const rAllDone = () => R.parts.reduce((n, p) => n + rDone(p), 0);
+  const rPct = () => Math.round(100 * rAllDone() / R.total);
   const order = folders.flatMap(f => lessons.map((l, i) => [l, l.ord ?? i]).filter(([l]) => l.folder === f.id).sort((a, b) => a[1] - b[1]).map(([l]) => l));
   const inFolder = id => order.filter(l => l.folder === id);
   const inCab = id => order.filter(l => fById[l.folder].cab.id === id);
@@ -12,7 +20,7 @@
   const app = $('#app'), view = $('#view'), tree = $('#tree');
 
   /* ---------- progress storage ---------- */
-  const blank = () => ({ done: {}, quiz: {}, notes: {}, open: {}, last: null });
+  const blank = () => ({ done: {}, quiz: {}, notes: {}, open: {}, check: {}, last: null });
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && typeof s === 'object' ? Object.assign(blank(), s) : blank(); } catch (e) { return blank(); } };
   let P = load(), storageOk = true;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); storageOk = true; } catch (e) { storageOk = false; } };
@@ -46,7 +54,10 @@
       <div class="drawer"><a class="drawer-h ${active === c.id ? 'on' : ''}" href="#${c.id}" style="--tab:${c.color}"><span class="dot"></span><span>${c.name}</span><em>${pct(inCab(c.id))}%</em></a>
       ${c.folders.map(f => { const ls = inFolder(f.id), open = f.id === af || P.open[f.id] === true; return `
         <details data-f="${f.id}" ${open ? 'open' : ''}><summary><span class="chev">${I.chev}</span><span class="fi">${I.folder}</span><a href="#${f.id}" class="${active === f.id ? 'on' : ''}">${f.name}</a><small>${doneCount(ls)}/${ls.length}</small></summary>
-        <ul>${ls.map(l => `<li><a href="#${l.id}" class="${l.id === active ? 'on' : ''} ${P.done[l.id] ? 'done' : ''}">${P.done[l.id] ? I.check : I.file}<span>${l.title}</span></a></li>`).join('')}</ul></details>`; }).join('')}</div>`).join('');
+        <ul>${ls.map(l => `<li><a href="#${l.id}" class="${l.id === active ? 'on' : ''} ${P.done[l.id] ? 'done' : ''}">${P.done[l.id] ? I.check : I.file}<span>${l.title}</span></a></li>`).join('')}</ul></details>`; }).join('')}</div>`).join('') + `
+      <div class="drawer"><a class="drawer-h ${active === 'roadmap' ? 'on' : ''}" href="#roadmap" style="--tab:#52c98f"><span class="dot"></span><span>Master Checklist</span><em>${rPct()}%</em></a>
+      ${R.bands.map(([band, ids], bi) => { const open = ids.includes(active) || P.open['rb' + bi] === true; return `<details data-f="rb${bi}" ${open ? 'open' : ''}><summary><span class="chev">${I.chev}</span><span class="fi">${I.folder}</span><a href="#roadmap">${band}</a><small>${ids.length}</small></summary>
+        <ul>${ids.map(id => { const p = rById[id], n = rItems(p).length, d = rDone(p); return `<li><a href="#${id}" class="${id === active ? 'on' : ''} ${d === n ? 'done' : ''}">${d === n ? I.check : I.file}<span>${p.n}. ${p.title}</span><small class="cnt">${d}/${n}</small></a></li>`; }).join('')}</ul></details>`; }).join('')}</div>`;
     const d = doneCount(order), t = order.length, p = d / t, C = 2 * Math.PI * 16;
     $('#ring').innerHTML = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * p} ${C}" transform="rotate(-90 20 20)"/></svg><span><b>${d}</b> of ${t} files</span>`;
     $('#ring').setAttribute('aria-label', `${d} of ${t} files complete`);
@@ -76,11 +87,55 @@
         <div class="stats"><div><b>${order.length}</b><span>interactive files</span></div><div><b>${folders.length}</b><span>folders</span></div><div><b>${d}</b><span>completed</span></div></div>
       </div>
       <div class="hero-pic" aria-label="Filing cabinet">
-        <div class="cab">${A.cabinets.map(c => { const ls = inCab(c.id), p = pct(ls); return `<a class="dr" href="#${c.id}"><span class="tabs">${c.folders.map(() => '<i></i>').join('')}</span><span class="lbl">${c.name}<small>${doneCount(ls)} of ${ls.length} files · ${p}%</small><span class="meter"><i style="width:${p}%"></i></span></span><span class="handle"></span></a>`; }).join('')}</div>
+        <div class="cab">${A.cabinets.map(c => { const ls = inCab(c.id), p = pct(ls); return `<a class="dr" href="#${c.id}"><span class="tabs">${c.folders.map(() => '<i></i>').join('')}</span><span class="lbl">${c.name}<small>${doneCount(ls)} of ${ls.length} files · ${p}%</small><span class="meter"><i style="width:${p}%"></i></span></span><span class="handle"></span></a>`; }).join('')}<a class="dr" href="#roadmap"><span class="tabs">${'<i></i>'.repeat(7)}</span><span class="lbl">Master Checklist<small>${fmt(rAllDone())} of ${fmt(R.total)} topics · ${rPct()}%</small><span class="meter"><i style="width:${rPct()}%"></i></span></span><span class="handle"></span></a></div>
         <div class="cab-feet"><i></i><i></i></div>
       </div>
     </section>
-    ${A.cabinets.map(c => { const ls = inCab(c.id); return `<section class="shelf" style="--tab:${c.color}"><div class="shelf-h"><h2><a href="#${c.id}">${c.name}</a></h2><span>${doneCount(ls)} of ${ls.length} files done</span><p>${c.blurb}</p></div><div class="folders">${c.folders.map(f => folderCard({ ...f, cab: c })).join('')}</div></section>`; }).join('')}`;
+    ${A.cabinets.map(c => { const ls = inCab(c.id); return `<section class="shelf" style="--tab:${c.color}"><div class="shelf-h"><h2><a href="#${c.id}">${c.name}</a></h2><span>${doneCount(ls)} of ${ls.length} files done</span><p>${c.blurb}</p></div><div class="folders">${c.folders.map(f => folderCard({ ...f, cab: c })).join('')}</div></section>`; }).join('')}
+    <section class="shelf" style="--tab:var(--ok)"><div class="shelf-h"><h2><a href="#roadmap">Master Checklist</a></h2><span>${fmt(rAllDone())} of ${fmt(R.total)} topics checked</span><p>The complete roadmap — ${R.parts.length} parts from programming fundamentals to staff-level system design. Tick topics off; linked ones open the matching lesson.</p></div>${bandsHTML()}</section>`;
+  }
+
+  const rCard = p => {
+    const n = rItems(p).length, d = rDone(p), pc = Math.round(100 * d / n);
+    return `<a class="folder mini ${d === n ? 'full' : ''}" href="#${p.id}" style="--tab:var(--ok)">
+      <span class="f-back"><span class="f-tab"><i></i>Part ${p.n}</span></span><span class="f-paper p2"></span><span class="f-paper p1"><em>${rItems(p).slice(0, 4).map(it => esc(it.t)).join('<br>')}</em></span>
+      <span class="f-front"><b>${p.title}</b><small>${n} topics · ${d} done</small><span class="meter"><i style="width:${pc}%"></i></span></span></a>`;
+  };
+  const bandsHTML = () => R.bands.map(([band, ids]) => `<div class="band"><h3>${band}</h3><div class="folders minis">${ids.map(id => rCard(rById[id])).join('')}</div></div>`).join('');
+
+  function roadmapView() {
+    const d = rAllDone(), linked = R.parts.reduce((n, p) => n + rItems(p).filter(it => it.l).length, 0);
+    view.innerHTML = crumbs([[null, 'Master Checklist']]) + `<header class="fh" style="--tab:var(--ok)"><h1>Master Checklist</h1><p>${fmt(R.total)} topics in ${R.parts.length} parts, from beginner to senior/staff engineer. Tick each topic as you master it — progress stays in this browser. ${fmt(linked)} topics link straight to an interactive lesson.</p><div class="meter big"><i style="width:${100 * d / R.total}%"></i></div><small>${fmt(d)} of ${fmt(R.total)} topics checked</small></header>
+      <div class="sheets2"><article class="sheet"><h2>Recommended order</h2><ol>${R.order.map(o => `<li>${o}</li>`).join('')}</ol><p class="mute small">Prioritise core DSA, databases, LLD, HLD and distributed systems before niche advanced topics.</p></article>
+      <article class="sheet"><h2>Mastery targets</h2><table class="tbl"><tbody>${R.targets.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></article></div>
+      ${bandsHTML()}`;
+  }
+
+  let rFilter = 'all';
+  function partView(p) {
+    const i = R.parts.indexOf(p), prev = R.parts[i - 1], next = R.parts[i + 1], band = R.bands.find(b => b[1].includes(p.id))[0];
+    const head = () => { const n = rItems(p).length, d = rDone(p); return `<div class="meter big"><i style="width:${100 * d / n}%"></i></div><small>${d} of ${n} topics checked · ${rItems(p).filter(it => it.l).length} link to lessons</small>`; };
+    view.innerHTML = crumbs([['roadmap', 'Master Checklist'], [null, `Part ${p.n}`]]) + `<header class="fh" style="--tab:var(--ok)"><h1>${p.title}</h1><p>${p.blurb}</p><div id="rhead">${head()}</div></header>
+      <div class="ctrls"><div class="seg" id="rf">${[['all', 'All topics'], ['todo', 'To do'], ['done', 'Checked']].map(([k, v]) => `<button data-rf="${k}" class="${k === rFilter ? 'on' : ''}">${v}</button>`).join('')}</div><button class="btn" data-ra="all">Check all</button><button class="btn ghost" data-ra="none">Clear checks</button></div>
+      <div class="openfolder" style="--tab:var(--ok)"><div class="of-back"><span class="of-tab"><i></i>Part ${p.n} · ${band}</span></div>
+      <div class="cl-wrap f-${rFilter}">${p.sections.map(s => { const cnt = {}; s.items.forEach(it => { if (it.l) cnt[it.l] = (cnt[it.l] || 0) + 1; }); const main = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0]; const solo = main && cnt[main] >= 3 ? main : null; return `<article class="sheet checklist"><h2>${s.name || p.title}</h2>${Object.keys(cnt).length ? `<p class="covered">Lessons: ${Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).map(id => `<a class="lk2 ${P.done[id] ? 'ok' : ''}" href="#${id}">${byId[id].title}${P.done[id] ? ' ✓' : ''}</a>`).join(' ')}</p>` : ''}<ul>${s.items.map(it => { const on = !!P.check[p.id]?.[it.t]; return `<li class="${on ? 'is-done' : ''}"><label><input type="checkbox" data-t="${esc(it.t)}" ${on ? 'checked' : ''}><span>${esc(it.t)}</span></label>${it.l && it.l !== solo ? `<a class="lk2 ${P.done[it.l] ? 'ok' : ''}" href="#${it.l}" title="Open lesson">${byId[it.l].title}${P.done[it.l] ? ' ✓' : ''}</a>` : ''}</li>`; }).join('')}</ul></article>`; }).join('')}</div><div class="of-lip"></div></div>
+      <div class="pn bottom">${prev ? `<a class="btn" href="#${prev.id}"><span class="mute">Previous part</span>${prev.n}. ${prev.title}</a>` : ''}${next ? `<a class="btn" href="#${next.id}"><span class="mute">Next part</span>${next.n}. ${next.title}</a>` : ''}</div>`;
+    const refresh = () => { $('#rhead').innerHTML = head(); renderTree(p.id); };
+    view.querySelector('.cl-wrap').addEventListener('change', e => {
+      const t = e.target.dataset.t; if (t === undefined) return;
+      P.check[p.id] = P.check[p.id] || {};
+      if (e.target.checked) P.check[p.id][t] = 1; else delete P.check[p.id][t];
+      e.target.closest('li').classList.toggle('is-done', e.target.checked); save(); refresh();
+    });
+    let armed = false;
+    view.querySelector('.ctrls').addEventListener('click', e => {
+      const f = e.target.closest('[data-rf]');
+      if (f) { rFilter = f.dataset.rf; view.querySelectorAll('#rf button').forEach(b => b.classList.toggle('on', b === f)); view.querySelector('.cl-wrap').className = 'cl-wrap f-' + rFilter; return; }
+      const a = e.target.closest('[data-ra]'); if (!a) return;
+      if (a.dataset.ra === 'none' && !armed) { armed = true; a.textContent = 'Click again to clear'; setTimeout(() => { armed = false; a.textContent = 'Clear checks'; }, 3000); return; }
+      P.check[p.id] = {}; if (a.dataset.ra === 'all') rItems(p).forEach(it => P.check[p.id][it.t] = 1);
+      save(); partView(p); renderTree(p.id);
+    });
   }
 
   function cabinet(c) {
@@ -162,8 +217,8 @@
   function route() {
     if (ctx) { ctx.stop(); ctx = null; }
     const h = decodeURIComponent(location.hash.slice(1)) || 'home';
-    if (h === 'home') home(); else if (cById[h]) cabinet(cById[h]); else if (fById[h]) folderView(fById[h]); else if (byId[h]) lessonView(byId[h]); else notFound();
-    const title = h === 'home' ? '' : (byId[h]?.title || fById[h]?.name || cById[h]?.name || '');
+    if (h === 'home') home(); else if (h === 'roadmap') roadmapView(); else if (rById[h]) partView(rById[h]); else if (cById[h]) cabinet(cById[h]); else if (fById[h]) folderView(fById[h]); else if (byId[h]) lessonView(byId[h]); else notFound();
+    const title = h === 'home' ? '' : h === 'roadmap' ? 'Master Checklist' : (byId[h]?.title || fById[h]?.name || cById[h]?.name || (rById[h] ? `Part ${rById[h].n}: ${rById[h].title}` : ''));
     document.title = title ? `${title} · Algo Archive` : 'Algo Archive';
     renderTree(h); closeMenu(); window.scrollTo(0, 0); view.focus({ preventScroll: true });
   }
@@ -180,7 +235,9 @@
     const t = qi.value.trim().toLowerCase();
     if (!t) { res.hidden = true; return; }
     const hits = order.filter(l => (l.title + ' ' + l.summary + ' ' + (l.tags || '') + ' ' + fById[l.folder].name).toLowerCase().includes(t)).slice(0, 8);
-    res.innerHTML = hits.length ? hits.map(l => `<a href="#${l.id}">${P.done[l.id] ? I.check : I.file}<span><b>${l.title}</b><small>${fById[l.folder].cab.short} / ${fById[l.folder].name}</small></span></a>`).join('') : `<p>No files match “${esc(qi.value.trim())}”.</p>`;
+    const rh = []; R.parts.forEach(p => { if (p.title.toLowerCase().includes(t)) rh.push([p, null]); rItems(p).forEach(it => { if (it.t.toLowerCase().includes(t)) rh.push([p, it]); }); });
+    const rhtml = rh.slice(0, 8).map(([p, it]) => `<a href="#${p.id}">${I.folder}<span><b>${esc(it ? it.t : p.title)}</b><small>Checklist · Part ${p.n}: ${p.title}${it && P.check[p.id]?.[it.t] ? ' · checked' : ''}</small></span></a>`).join('');
+    res.innerHTML = hits.length || rh.length ? hits.map(l => `<a href="#${l.id}">${P.done[l.id] ? I.check : I.file}<span><b>${l.title}</b><small>${fById[l.folder].cab.short} / ${fById[l.folder].name}</small></span></a>`).join('') + rhtml : `<p>No files match “${esc(qi.value.trim())}”.</p>`;
     res.hidden = false;
   };
   qi.addEventListener('input', search);
